@@ -108,46 +108,67 @@
         .animate-lyric-sub {
             animation: lyric-subtle-fade 3s ease-in-out infinite;
         }
-        /* Gaya 3D Animated Coverflow Carousel untuk Playlist */
-        .coverflow-stage {
-            perspective: 1000px;
+        /* Gaya Unik: Continuous Animated Marquee Playlist (Sentiasa Bergerak) */
+        @keyframes marquee-scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+        .playlist-marquee-wrap {
             position: relative;
-            height: 150px;
             width: 100%;
+            overflow: hidden;
+            padding: 8px 0;
+            mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+        }
+        .playlist-marquee-track {
+            display: flex;
+            gap: 10px;
+            width: max-content;
+            animation: marquee-scroll 24s linear infinite;
+        }
+        .playlist-marquee-wrap:hover .playlist-marquee-track {
+            animation-play-state: paused;
+        }
+        .marquee-pill {
             display: flex;
             align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .coverflow-card {
-            position: absolute;
-            width: 112px;
-            border-radius: 14px;
-            overflow: hidden;
-            background: rgba(15, 10, 10, 0.85);
-            border: 1px solid rgba(251, 191, 36, 0.35);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
-            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, filter 0.45s ease, border-color 0.3s ease;
+            gap: 10px;
+            min-width: 185px;
+            max-width: 220px;
+            padding: 6px 10px 6px 6px;
+            border-radius: 9999px;
+            background: rgba(15, 8, 8, 0.72);
+            border: 1px solid rgba(251, 191, 36, 0.32);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
             cursor: pointer;
-            transform-style: preserve-3d;
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+            flex-shrink: 0;
         }
-        .coverflow-card img {
-            width: 100%;
-            height: 78px;
-            object-fit: cover;
-            display: block;
-        }
-        .coverflow-card.is-active {
+        .marquee-pill:hover {
+            transform: scale(1.04);
             border-color: rgba(251, 191, 36, 0.9);
-            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 22px rgba(251, 191, 36, 0.3);
+            background: rgba(30, 12, 12, 0.92);
         }
-        .coverflow-card:hover:not(.is-active) {
-            border-color: rgba(251, 191, 36, 0.75);
+        .marquee-pill.is-playing {
+            border-color: #fbbf24;
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(15, 8, 8, 0.85));
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), 0 6px 18px rgba(0, 0, 0, 0.55);
         }
-        @media (min-width: 640px) {
-            .coverflow-stage { height: 170px; }
-            .coverflow-card { width: 132px; }
-            .coverflow-card img { height: 92px; }
+        .marquee-thumb {
+            width: 38px;
+            height: 38px;
+            border-radius: 9999px;
+            object-fit: cover;
+            border: 1.5px solid rgba(251, 191, 36, 0.6);
+            flex-shrink: 0;
+        }
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .marquee-pill.is-playing .marquee-thumb {
+            animation: spin-slow 6s linear infinite;
         }
     </style>
 </head>
@@ -210,17 +231,17 @@
                     <span id="timeTotal">00:00</span>
                 </div>
 
-                <!-- Senarai Seterusnya (Up Next / Queue - 3D Animated Coverflow) -->
+                <!-- Senarai Seterusnya (Up Next / Queue - Animated Marquee) -->
                 <div class="mt-auto pt-3 border-t border-gold-500/20">
                     <div class="flex items-center justify-between mb-1">
                         <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gold-400">
-                            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                            Playlist (3D Coverflow)
+                            <i data-lucide="disc-3" class="w-3.5 h-3.5 animate-spin" style="animation-duration: 5s;"></i>
+                            Playlist Bergerak
                         </div>
                         <span id="queueCountBadge" class="text-[10px] font-semibold text-emerald-200/70">0 dalam barisan</span>
                     </div>
-                    <div id="upNextList" class="coverflow-stage">
-                        <!-- Diisi oleh JavaScript sebagai kad 3D Coverflow -->
+                    <div id="upNextList" class="playlist-marquee-wrap">
+                        <!-- Diisi oleh JavaScript sebagai rel bergerak automatik -->
                     </div>
                 </div>
             </section>
@@ -1004,42 +1025,32 @@
             const badge = document.getElementById('queueCountBadge');
             badge.textContent = `${state.queue.length} dalam barisan`;
 
-            // Gabungkan lagu sebelum (history), lagu semasa (tengah), dan queue (kanan)
-            const centerSong = state.currentSong || state.queue[0] || state.library[0];
-            if (!centerSong) {
-                container.innerHTML = `<div class="text-center text-xs text-emerald-200/50 py-4">Tiada lagu dalam playlist</div>`;
+            // Bina senarai gabungan lagu semasa + queue + library (supaya sentiasa penuh & bergerak)
+            const displayList = [];
+            if (state.currentSong) {
+                displayList.push({ song: state.currentSong, isCurrent: true, source: 'current' });
+            }
+            state.queue.forEach((s, i) => {
+                displayList.push({ song: s, isCurrent: false, source: 'queue', queueIndex: i });
+            });
+            state.library.forEach((s) => {
+                const alreadyIn = displayList.some(item => item.song.id === s.id);
+                if (!alreadyIn) {
+                    displayList.push({ song: s, isCurrent: false, source: 'library' });
+                }
+            });
+
+            if (!displayList.length) {
+                container.innerHTML = `<div class="text-center text-xs text-emerald-200/50 py-3">Tiada lagu dalam playlist</div>`;
                 return;
             }
 
-            // Ambil sehingga 2 lagu di kiri, 1 di tengah, 2 di kanan
-            const leftSongs = state.history.slice(-2);
-            const rightSongs = state.queue.slice(0, 2);
+            // Gandakan senarai 2x supaya animasi marquee bersambung tanpa putus (seamless loop)
+            const loopedList = [...displayList, ...displayList];
 
-            // Jika history kosong, guna lagu dari library sebagai hiasan kiri supaya sentiasa seimbang
-            const fallbackPool = state.library.filter(s => s.id !== centerSong.id && !rightSongs.some(r => r.id === s.id));
-            while (leftSongs.length < 2 && fallbackPool.length > 0) {
-                const candidate = fallbackPool.pop();
-                if (!leftSongs.some(l => l.id === candidate.id)) {
-                    leftSongs.unshift(candidate);
-                }
-            }
-
-            const slots = [];
-            leftSongs.forEach((s, i) => slots.push({ song: s, offset: i - leftSongs.length, source: 'history' }));
-            slots.push({ song: centerSong, offset: 0, source: 'current' });
-            rightSongs.forEach((s, i) => slots.push({ song: s, offset: i + 1, source: 'queue', queueIndex: i }));
-
-            container.innerHTML = slots.map(({ song, offset, source, queueIndex }) => {
-                const abs = Math.abs(offset);
-                const translateX = offset * 82; // Jarak mendatar antara kad
-                const translateZ = -abs * 110;  // Kedalaman 3D
-                const scale = offset === 0 ? 1.08 : (abs === 1 ? 0.86 : 0.72);
-                const rotateY = offset === 0 ? 0 : (offset < 0 ? 22 : -22);
-                const zIndex = 30 - abs * 10;
-                const opacity = offset === 0 ? 1 : (abs === 1 ? 0.82 : 0.55);
-                const blur = offset === 0 ? 0 : (abs === 1 ? 0.5 : 1.5);
+            const pillsHtml = loopedList.map(({ song, isCurrent, source, queueIndex }) => {
                 const thumbUrl = `https://img.youtube.com/vi/${song.videoId}/hqdefault.jpg`;
-                const fallbackUrl = `https://placehold.co/320x180/1a0505/fbbf24?text=${encodeURIComponent(song.category || 'LIVE')}`;
+                const fallbackUrl = `https://placehold.co/80x80/1a0505/fbbf24?text=${encodeURIComponent(song.category || 'LIVE')}`;
                 const clickHandler = source === 'queue'
                     ? `playFromQueue(${queueIndex})`
                     : (source === 'current' ? '' : `playLibrarySong('${song.id}')`);
@@ -1047,23 +1058,27 @@
                 return `
                     <div
                         onclick="${clickHandler}"
-                        class="coverflow-card ${offset === 0 ? 'is-active' : ''}"
-                        style="
-                            transform: translateX(${translateX}px) translateZ(${translateZ}px) scale(${scale}) rotateY(${rotateY}deg);
-                            z-index: ${zIndex};
-                            opacity: ${opacity};
-                            filter: blur(${blur}px);
-                        "
+                        class="marquee-pill ${isCurrent ? 'is-playing' : ''}"
                         title="${song.title}"
                     >
-                        <img src="${thumbUrl}" onerror="this.src='${fallbackUrl}'" alt="${song.title}" />
-                        <div class="px-2 py-1.5 bg-gradient-to-t from-black/95 via-black/80 to-black/60 text-center">
-                            <p class="text-[10px] sm:text-[11px] font-bold text-white truncate">${song.title}</p>
-                            <p class="text-[9px] text-gold-400/90 font-semibold truncate">${offset === 0 ? 'Sedang Dimainkan' : (song.category + ' • ' + (CATEGORY_NAMES[song.category] || ''))}</p>
+                        <img src="${thumbUrl}" onerror="this.src='${fallbackUrl}'" class="marquee-thumb" alt="${song.title}" />
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-bold text-white truncate">${song.title}</p>
+                            <p class="text-[9px] font-semibold truncate ${isCurrent ? 'text-gold-300' : 'text-emerald-200/70'}">
+                                ${isCurrent ? '● Sedang Dimainkan' : (song.category + ' • ' + (CATEGORY_NAMES[song.category] || ''))}
+                            </p>
                         </div>
                     </div>
                 `;
             }).join('');
+
+            // Laraskan kelajuan animasi secara automatik mengikut jumlah lagu
+            const durationSec = Math.max(16, displayList.length * 4.5);
+            container.innerHTML = `
+                <div class="playlist-marquee-track" style="animation-duration: ${durationSec}s;">
+                    ${pillsHtml}
+                </div>
+            `;
         }
 
         function renderDrawerQueue() {
