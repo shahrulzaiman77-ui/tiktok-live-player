@@ -308,6 +308,26 @@
                     </div>
                 </div>
 
+                <!-- Storan Awan & Akaun (Cloud Sync) -->
+                <div class="bg-emerald-900/50 border border-gold-500/20 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gold-400 flex items-center gap-1.5">
+                            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                            Simpanan Awan (Sync)
+                        </h3>
+                        <span id="cloudStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-200/80 border border-gold-500/20">Menyambung...</span>
+                    </div>
+                    <p class="text-[11px] text-emerald-200/70">Semua lagu, queue & teks bebas anda disimpan secara automatik. Gunakan ID Akaun di bawah untuk kenal pasti data anda:</p>
+                    <div class="flex items-center gap-2 bg-emerald-950 border border-gold-500/20 rounded-xl px-3 py-2">
+                        <span id="cloudUserId" class="text-[10px] font-mono text-gold-300 truncate flex-1 select-all">Memuatkan ID...</span>
+                        <button id="copyUserIdBtn" class="text-[10px] px-2 py-1 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 border border-gold-400/30 font-semibold shrink-0">Salin</button>
+                    </div>
+                    <button id="forceCloudSyncBtn" class="w-full py-2 rounded-xl bg-gradient-to-r from-gold-500/90 to-gold-600 hover:from-gold-400 hover:to-gold-500 text-emerald-950 font-bold text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        Simpan & Sync Sekarang
+                    </button>
+                </div>
+
                 <!-- Tetapan Teks Bebas (Pengumuman di Kotak Lirik) -->
                 <div class="bg-emerald-900/50 border border-gold-500/20 rounded-2xl p-3.5 space-y-2.5">
                     <div class="flex items-center justify-between">
@@ -437,6 +457,125 @@
     <!-- YouTube IFrame API -->
     <script src="https://www.youtube.com/iframe_api"></script>
 
+    <!-- Firebase SDK (Cloud Sync) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Firebase Music Studio milik anda
+        const firebaseConfig = {
+            apiKey: "AIzaSyDMYnFFLv5eilqd-ilrG_KcpMa9ektSbJY",
+            authDomain: "music-studio-3c5d4.firebaseapp.com",
+            projectId: "music-studio-3c5d4",
+            storageBucket: "music-studio-3c5d4.firebasestorage.app",
+            messagingSenderId: "217234978850",
+            appId: "1:217234978850:web:52e68397e0c0a7ffbef27b",
+            measurementId: "G-FNX54F9KR6"
+        };
+
+        // ID bilik kongsi supaya telefon kedua & tablet sync data yang sama
+        const SYNC_ROOM_ID = 'music_studio_live_room';
+        let db = null;
+        let unsubscribeCloud = null;
+        let isApplyingCloudUpdate = false;
+
+        function setCloudStatus(text, isOk = false) {
+            const badge = document.getElementById('cloudStatusBadge');
+            if (!badge) return;
+            badge.textContent = text;
+            badge.className = isOk
+                ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-900/70 text-green-300 border border-green-500/40'
+                : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-200/80 border border-gold-500/20';
+        }
+
+        async function saveToCloudNow() {
+            if (!db || !window.appStateRef) return;
+            if (isApplyingCloudUpdate) return;
+            try {
+                const st = window.appStateRef;
+                const docRef = doc(db, 'music_studio_sync', SYNC_ROOM_ID);
+                await setDoc(docRef, {
+                    radioTitle: st.radioTitle || 'MUSIC STUDIO',
+                    customTextEnabled: !!st.customTextEnabled,
+                    customText: st.customText || '',
+                    library: st.library || [],
+                    queue: st.queue || [],
+                    updatedAt: Date.now()
+                });
+                setCloudStatus('Disimpan ke Awan', true);
+            } catch (err) {
+                console.error('Ralat simpan awan:', err);
+                setCloudStatus('Gagal Simpan', false);
+            }
+        }
+
+        // Dedahkan fungsi ke skrip utama
+        window.triggerCloudSave = saveToCloudNow;
+
+        async function initCloudSync() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+
+                const idEl = document.getElementById('cloudUserId');
+                if (idEl) idEl.textContent = SYNC_ROOM_ID;
+                setCloudStatus('Bersambung', true);
+
+                // Dengar perubahan dari awan secara masa nyata merentas peranti
+                const docRef = doc(db, 'music_studio_sync', SYNC_ROOM_ID);
+                if (unsubscribeCloud) unsubscribeCloud();
+                unsubscribeCloud = onSnapshot(docRef, (snap) => {
+                    if (snap.exists() && typeof window.applyCloudData === 'function') {
+                        isApplyingCloudUpdate = true;
+                        window.applyCloudData(snap.data());
+                        setCloudStatus('Diselaras (Live)', true);
+                        setTimeout(() => { isApplyingCloudUpdate = false; }, 300);
+                    } else {
+                        // Jika belum ada data di awan, simpan data semasa
+                        saveToCloudNow();
+                    }
+                }, (error) => {
+                    console.error('Ralat onSnapshot:', error);
+                    setCloudStatus('Ralat Sync', false);
+                });
+            } catch (e) {
+                console.error('Ralat init cloud:', e);
+                setCloudStatus('Mod Tempatan', false);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCloudSync();
+
+            const copyBtn = document.getElementById('copyUserIdBtn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => {
+                    const idText = document.getElementById('cloudUserId')?.textContent || '';
+                    const temp = document.createElement('textarea');
+                    temp.value = idText;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(temp);
+                    if (typeof window.showToastRef === 'function') {
+                        window.showToastRef('ID Akaun berjaya disalin!');
+                    }
+                });
+            }
+
+            const syncBtn = document.getElementById('forceCloudSyncBtn');
+            if (syncBtn) {
+                syncBtn.addEventListener('click', async () => {
+                    setCloudStatus('Menyimpan...', false);
+                    await saveToCloudNow();
+                    if (typeof window.showToastRef === 'function') {
+                        window.showToastRef('Data berjaya diselaraskan!');
+                    }
+                });
+            }
+        });
+    </script>
+
     <script>
         // ==================== DATA & KONFIGURASI ====================
         const STORAGE_KEY = 'zamrud_live_music_data_v1';
@@ -546,7 +685,36 @@
             } catch (e) {
                 console.error('Gagal menyimpan ke localStorage:', e);
             }
+            // Simpan juga ke storan awan secara automatik
+            if (typeof window.triggerCloudSave === 'function') {
+                window.triggerCloudSave();
+            }
         }
+
+        // Dedahkan rujukan state dan fungsi kemaskini untuk Cloud Sync
+        window.appStateRef = state;
+        window.applyCloudData = function(data) {
+            if (!data) return;
+            state.radioTitle = data.radioTitle || 'MUSIC STUDIO';
+            state.customTextEnabled = !!data.customTextEnabled;
+            state.customText = data.customText || '';
+            if (Array.isArray(data.library) && data.library.length > 0) {
+                state.library = data.library;
+            }
+            if (Array.isArray(data.queue)) {
+                state.queue = data.queue;
+            }
+            document.getElementById('headerTitle').textContent = state.radioTitle;
+            document.getElementById('radioTitleInput').value = state.radioTitle;
+            document.getElementById('customTextToggle').checked = state.customTextEnabled;
+            document.getElementById('customTextInput').value = state.customText;
+            if (typeof renderUpNext === 'function') renderUpNext();
+            if (typeof renderDrawerQueue === 'function') renderDrawerQueue();
+            if (typeof renderLibrary === 'function') renderLibrary();
+            if (typeof updateLyricsDisplay === 'function') {
+                updateLyricsDisplay(ytPlayer && typeof ytPlayer.getCurrentTime === 'function' ? ytPlayer.getCurrentTime() : 0);
+            }
+        };
 
         // ==================== UTILITI ====================
         function showToast(msg) {
@@ -557,36 +725,7 @@
                 toast.classList.add('opacity-0', 'translate-y-2');
             }, 2500);
         }
-
-        function extractYouTubeId(url) {
-            if (!url) return null;
-            const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-            const match = url.match(regExp);
-            return match ? match[1] : (url.trim().length === 11 ? url.trim() : null);
-        }
-
-        function formatTime(seconds) {
-            if (isNaN(seconds) || seconds < 0) return '00:00';
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-        }
-
-        function formatTimestampForEditor(seconds) {
-            if (isNaN(seconds) || seconds < 0) return '00:00.00';
-            const m = Math.floor(seconds / 60);
-            const s = Math.floor(seconds % 60);
-            const ms = Math.floor((seconds % 1) * 100);
-            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
-        }
-
-        function parseLyricsText(rawText) {
-            if (!rawText || !rawText.trim()) return [];
-            const lines = rawText.split('\n');
-            const result = [];
-            const regex = /^(\d{1,2}):(\d{2})(?:\.(\d{1,2}))?\s*\|\s*(.*)$/;
-            for (const line of lines) {
-                const match = line.trim().match(regex);
+        window.showToastRef = showToast;
                 if (match) {
                     const mins = parseInt(match[1], 10);
                     const secs = parseInt(match[2], 10);
