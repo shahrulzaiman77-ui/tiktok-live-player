@@ -57,11 +57,10 @@
             box-shadow: 0 0 20px rgba(245, 158, 11, 0.12), inset 0 0 12px rgba(251, 191, 36, 0.05);
         }
         .glass-panel {
-            background-color: rgba(9, 9, 11, 0.80);
-            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23fbbf24' stroke-width='1.5' stroke-opacity='0.35'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z'/%3E%3Ccircle cx='30' cy='30' r='6' fill='%23fbbf24' fill-opacity='0.2'/%3E%3Ccircle cx='0' cy='0' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='60' cy='0' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='0' cy='60' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='60' cy='60' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-            background-size: 56px 56px;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background-color: transparent;
+            background-image: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
         }
         .drawer-transition {
             transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -210,6 +209,23 @@
                     </div>
                     <span id="timeTotal">00:00</span>
                 </div>
+            </section>
+
+            <!-- Kotak Lirik Sync & Teks Bebas (Sebelah Kanan untuk Landscape) -->
+            <section id="lyricBoxSection" class="flex-1 flex flex-col justify-between glass-panel border border-gold-500/30 rounded-2xl p-4 sm:p-5 gold-border-glow cursor-pointer hover:border-gold-400/60 transition min-h-[140px]" title="Klik untuk edit teks bebas">
+                <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-gold-400/90">
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span id="lyricBoxLabel">Lirik Sync</span>
+                    </span>
+                    <span id="offsetBadge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-black/40 border border-gold-500/30 text-gold-300">Sync: +0.0s</span>
+                </div>
+                <div class="flex-1 flex flex-col items-center justify-center text-center px-2 py-4 space-y-2.5">
+                    <p id="lyricPrev" class="text-sm sm:text-base md:text-lg text-emerald-100/75 font-medium animate-lyric-sub min-h-[1.5rem]"></p>
+                    <p id="lyricCurrent" class="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-gold-300 gold-glow animate-lyric-main leading-snug">♪ Menunggu lirik... ♪</p>
+                    <p id="lyricNext" class="text-sm sm:text-base md:text-lg text-emerald-100/75 font-medium animate-lyric-sub min-h-[1.5rem]"></p>
+                </div>
+                <div class="text-right text-[10px] text-gold-300/70">Tekan kotak ini untuk ubah teks bebas</div>
             </section>
         </div>
 
