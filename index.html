@@ -41,7 +41,12 @@
     <style>
         /* Gaya khusus untuk animasi dan kesan cahaya emas */
         body {
-            background: radial-gradient(circle at top right, #e61c1c 0%, #b30e0e 45%, #7a0606 100%);
+            background-color: #1a0505;
+            background-image: linear-gradient(rgba(10, 2, 2, 0.45), rgba(10, 2, 2, 0.55)), url('bg.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
             overflow: hidden; /* Elak skrol luar untuk paparan LIVE yang kemas */
             touch-action: manipulation;
         }
@@ -52,7 +57,7 @@
             box-shadow: 0 0 20px rgba(245, 158, 11, 0.12), inset 0 0 12px rgba(251, 191, 36, 0.05);
         }
         .glass-panel {
-            background-color: #09090b;
+            background-color: rgba(9, 9, 11, 0.80);
             background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg stroke='%23fbbf24' stroke-width='1.5' stroke-opacity='0.35'%3E%3Cpath d='M30 0 L60 30 L30 60 L0 30 Z'/%3E%3Cpath d='M30 10 L50 30 L30 50 L10 30 Z'/%3E%3Ccircle cx='30' cy='30' r='6' fill='%23fbbf24' fill-opacity='0.2'/%3E%3Ccircle cx='0' cy='0' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='60' cy='0' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='0' cy='60' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3Ccircle cx='60' cy='60' r='4' fill='%23fbbf24' fill-opacity='0.25'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
             background-size: 56px 56px;
             backdrop-filter: blur(8px);
