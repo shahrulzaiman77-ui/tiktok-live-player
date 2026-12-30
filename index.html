@@ -209,6 +209,20 @@
                     </div>
                     <span id="timeTotal">00:00</span>
                 </div>
+
+                <!-- Senarai Seterusnya (Up Next / Queue - 3D Animated Coverflow) -->
+                <div class="mt-auto pt-3 border-t border-gold-500/20">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gold-400">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                            Playlist (3D Coverflow)
+                        </div>
+                        <span id="queueCountBadge" class="text-[10px] font-semibold text-emerald-200/70">0 dalam barisan</span>
+                    </div>
+                    <div id="upNextList" class="coverflow-stage">
+                        <!-- Diisi oleh JavaScript sebagai kad 3D Coverflow -->
+                    </div>
+                </div>
             </section>
 
             <!-- Kotak Lirik Sync & Teks Bebas (Sebelah Kanan untuk Landscape) -->
@@ -228,20 +242,6 @@
                 <div class="text-right text-[10px] text-gold-300/70">Tekan kotak ini untuk ubah teks bebas</div>
             </section>
         </div>
-
-        <!-- Senarai Seterusnya (Up Next / Queue - 3D Animated Coverflow) -->
-        <footer class="glass-panel border border-gold-500/30 rounded-2xl px-3.5 py-2.5 shrink-0">
-            <div class="flex items-center justify-between mb-1">
-                <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gold-400">
-                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                    Playlist (3D Coverflow)
-                </div>
-                <span id="queueCountBadge" class="text-[10px] font-semibold text-emerald-200/70">0 dalam barisan</span>
-            </div>
-            <div id="upNextList" class="coverflow-stage">
-                <!-- Diisi oleh JavaScript sebagai kad 3D Coverflow -->
-            </div>
-        </footer>
     </main>
 
     <!-- ==================== 2. PANEL KAWALAN TERSEMBUNYI (COLLAPSIBLE DRAWER) ==================== -->
